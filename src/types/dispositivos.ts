@@ -2,8 +2,17 @@ export type TipoDispositivo = 'IMPRESORA' | 'BALANZA' | 'PDA'
 
 export type RolBalanza = 'INGRESO_SALIDA' | 'PALLETS' | 'DESPACHO' | 'REPESAJE' | 'RECEPCION' | 'OTRO'
 
-export type FormatoTrama = 'ASCII' | 'YAOHUA' | 'ID226' | 'STX'
-export const FORMATOS_TRAMA: FormatoTrama[] = ['ASCII', 'YAOHUA', 'ID226', 'STX']
+export type FormatoTrama = 'ASCII' | 'YAOHUA' | 'ID226' | 'STX' | 'TILDE_R'
+export const FORMATOS_TRAMA: FormatoTrama[] = ['ASCII', 'YAOHUA', 'ID226', 'STX', 'TILDE_R']
+
+/** Texto de cada casilla; TILDE_R se muestra como la trama empieza ("~~R"). */
+export const FORMATO_TRAMA_LABELS: Record<FormatoTrama, string> = {
+  ASCII: 'ASCII',
+  YAOHUA: 'YAOHUA',
+  ID226: 'ID226',
+  STX: 'STX',
+  TILDE_R: '~~R',
+}
 
 export interface DispositivoConfig {
   id: string
