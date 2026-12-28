@@ -3,7 +3,7 @@ import { api } from '../../services/api'
 import { Modal } from '../Modal'
 import { Pagination } from '../Pagination'
 import type { DispositivoConfig, FormatoTrama, RolBalanza, TipoDispositivo } from '../../types/dispositivos'
-import { FORMATOS_TRAMA, ROL_BALANZA_LABELS } from '../../types/dispositivos'
+import { FORMATO_TRAMA_LABELS, FORMATOS_TRAMA, ROL_BALANZA_LABELS } from '../../types/dispositivos'
 import {
   loadConnectionMap,
   removeConnectionEntry,
@@ -512,7 +512,7 @@ export function DeviceCrudPanel({ tipo, title, description }: Props) {
                           : current.formatosAceptados.filter((value) => value !== formato),
                       }))}
                     />
-                    {formato}
+                    {FORMATO_TRAMA_LABELS[formato]}
                   </label>
                 ))}
               </div>
