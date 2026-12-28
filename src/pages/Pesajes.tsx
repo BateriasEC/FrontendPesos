@@ -1,4 +1,5 @@
 import { useEffect, useState, useCallback } from "react";
+import { useSearchParams } from "react-router-dom";
 import { api } from "../services/api";
 import * as XLSX from "xlsx";
 import { Pagination } from "../components/Pagination";
@@ -52,9 +53,11 @@ type Row = {
 };
 
 export default function Pesajes() {
+  const [searchParams] = useSearchParams();
+  const initialSearch = searchParams.get("search") || "";
   const [rows, setRows] = useState<Row[]>([]);
-  const [q, setQ] = useState("");
-  const [debouncedQ, setDebouncedQ] = useState("");
+  const [q, setQ] = useState(initialSearch);
+  const [debouncedQ, setDebouncedQ] = useState(initialSearch);
   const [range, setRange] = useState({ from: "", to: "" });
   const [loading, setLoading] = useState(true);
   const [page, setPage] = useState(1);

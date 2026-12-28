@@ -1,6 +1,7 @@
 import './App.css'
 import { Routes, Route, Navigate } from 'react-router-dom'
 import { AuthProvider } from './lib/auth'
+import { ToastProvider } from './components/ui'
 import { ProtectedRoute } from './routes/ProtectedRoute'
 import { Layout } from './components/Layout'
 import Login from './pages/Login'
@@ -28,6 +29,7 @@ import Auditoria from './pages/Auditoria'
 function App() {
   return (
     <AuthProvider>
+      <ToastProvider>
       <Routes>
         <Route path="/login" element={<Login />} />
         <Route path="/etiqueta/:id" element={<EtiquetaPublic />} />
@@ -38,8 +40,11 @@ function App() {
               <Route path="usuarios" element={<Usuarios />} />
             </Route>
             <Route path="catalogo" element={<Catalogo />} />
+            <Route path="familias-producto" element={<Navigate to="/catalogo?tab=familias" replace />} />
             <Route path="pesajes" element={<Pesajes />} />
-            <Route path="reportes" element={<Reportes />} />
+            <Route element={<ProtectedRoute roles={["admin", "supervisor"]} />}>
+              <Route path="reportes" element={<Reportes />} />
+            </Route>
             <Route path="reportes-alertas" element={<ReportesAlertas />} />
             <Route path="recepcion" element={<Recepcion />} />
             <Route path="entregas" element={<Entregas />} />
@@ -60,6 +65,7 @@ function App() {
         </Route>
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
+      </ToastProvider>
     </AuthProvider>
   )
 }

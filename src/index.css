@@ -34,7 +34,7 @@
 }
 
 /* Estilos base del layout */
-html, body, #root { height: 100%; }
+html, body, #root { height: 100%; color-scheme: dark; }
 body { font-family: 'Barlow', ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif; font-weight: 400; @apply bg-brand-dark text-white; }
 
 /* Jerarquía tipográfica - Títulos con Barlow Extra Bold */
@@ -51,17 +51,38 @@ h6, .h6 { font-family: 'Barlow Extra Bold', ui-sans-serif, system-ui; font-weigh
 p, span, label, a, li, td, th, input, select, textarea, button { font-family: 'Barlow', ui-sans-serif, system-ui; font-weight: 400; }
 
 /* Utilidades de tabla y botones */
-.btn { @apply inline-flex items-center justify-center px-3 py-2 rounded font-medium transition-colors; }
-.btn-primary { @apply bg-brand-orange text-black hover:brightness-110; }
-.btn-ghost { @apply bg-white/10 hover:bg-white/15; }
+.btn { @apply inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-lg text-sm font-semibold transition-all duration-150 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed; }
+.btn-sm { @apply px-2.5 py-1.5 text-xs rounded-md; }
+.btn-xs { @apply px-2 py-1 text-xs rounded-md; }
+.btn-primary { @apply bg-brand-orange text-white hover:brightness-110 shadow-sm; }
+.btn-ghost { @apply bg-white/10 text-gray-200 hover:bg-white/15 hover:text-white; }
+.btn-error { @apply bg-red-600 text-white hover:bg-red-500 shadow-sm; }
 .table { @apply w-full text-sm; }
 .table thead { @apply bg-white/10; }
-.table th, .table td { @apply p-2 text-left; }
+.table th, .table td { @apply p-2.5 text-left; }
 .table-zebra tbody tr:nth-child(even) { @apply bg-white/5; }
 
-/* Campos de formulario base */
-.input { @apply w-full bg-white text-black placeholder-gray-500 border border-gray-300 rounded-lg px-3 py-2.5 shadow-sm focus:outline-none focus:ring-1 focus:ring-brand-orange focus:border-brand-orange; }
-.select { @apply w-full bg-white text-black border border-gray-300 rounded-lg px-3 py-2.5 shadow-sm focus:outline-none focus:ring-1 focus:ring-brand-orange focus:border-brand-orange; }
+/* Campos de formulario base estandarizados (tema oscuro consistente) */
+.input {
+  @apply w-full h-10 bg-neutral-900 text-gray-100 placeholder-gray-500 border border-white/15 rounded-lg px-3 py-2 text-sm shadow-sm transition-colors focus:outline-none focus:ring-2 focus:ring-brand-orange/35 focus:border-brand-orange disabled:opacity-55 disabled:cursor-not-allowed;
+}
+textarea.input {
+  @apply h-auto min-h-[76px] py-2.5;
+}
+.select {
+  @apply w-full h-10 bg-neutral-900 text-gray-100 border border-white/15 rounded-lg px-3 py-2 text-sm shadow-sm transition-colors focus:outline-none focus:ring-2 focus:ring-brand-orange/35 focus:border-brand-orange disabled:opacity-55 disabled:cursor-not-allowed;
+}
+.select option {
+  background-color: #171717;
+  color: #f3f4f6;
+}
+input[type="checkbox"] {
+  @apply h-4 w-4 rounded border-white/25 bg-neutral-900 text-brand-orange focus:ring-brand-orange/40 focus:ring-offset-0 cursor-pointer;
+  accent-color: #F15A29;
+}
+input[type="date"] {
+  color-scheme: dark;
+}
 
 /* Animaciones */
 @keyframes fade-in {

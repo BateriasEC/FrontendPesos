@@ -1,17 +1,39 @@
 import { useEffect, useState, useCallback } from "react";
+import { useSearchParams } from "react-router-dom";
 import { api } from "../services/api";
 import { Modal } from "../components/Modal";
 import { Pagination } from "../components/Pagination";
+import { FamiliasProductoPanel } from "../components/catalogo/FamiliasProductoPanel";
+import {
+  ConfirmModal,
+  CustomSelect,
+  TextField,
+  useToast,
+} from "../components/ui";
+
+type FamiliaOption = {
+  id: string;
+  codigo: string;
+  nombre: string;
+};
 
 type Producto = {
-  id: number;
+  id: number | string;
   codigo: string;
   nombre: string;
   descripcion?: string;
+  familiaId?: string | null;
+  familia?: FamiliaOption | null;
 };
 
 export default function Catalogo() {
+  const toast = useToast();
+  const [searchParams, setSearchParams] = useSearchParams();
+  const initialTab = searchParams.get("tab") === "familias" ? "familias" : "productos";
+  const [activeTab, setActiveTab] = useState<"productos" | "familias">(initialTab);
   const [rows, setRows] = useState<Producto[]>([]);
+  const [familias, setFamilias] = useState<FamiliaOption[]>([]);
+  const [familiaFilter, setFamiliaFilter] = useState("");
   const [q, setQ] = useState("");
   const [debouncedQ, setDebouncedQ] = useState("");
   const [loading, setLoading] = useState(true);
@@ -19,6 +41,32 @@ export default function Catalogo() {
 
   const [page, setPage] = useState(1);
   const pageSize = 10;
+
+  const loadFamilias = useCallback(async () => {
+    try {
+      const res = await api.get("/familias-producto", {
+        params: { activo: true },
+      });
+      const payload = res.data?.data ?? res.data;
+      setFamilias(Array.isArray(payload) ? payload : payload?.data || []);
+    } catch {
+      setFamilias([]);
+    }
+  }, []);
+
+  useEffect(() => {
+    void loadFamilias();
+  }, [loadFamilias]);
+
+  const switchTab = (tab: "productos" | "familias") => {
+    setActiveTab(tab);
+    if (tab === "familias") {
+      setSearchParams({ tab: "familias" }, { replace: true });
+    } else {
+      setSearchParams({}, { replace: true });
+      void loadFamilias();
+    }
+  };
 
   // Debounce search query
   useEffect(() => {
@@ -28,10 +76,10 @@ export default function Catalogo() {
     return () => clearTimeout(handler);
   }, [q]);
 
-  // Reset to page 1 on search change
+  // Reset to page 1 on search or family filter change
   useEffect(() => {
     setPage(1);
-  }, [debouncedQ]);
+  }, [debouncedQ, familiaFilter]);
 
   // ================== CARGAR ==================
   const load = useCallback(async () => {
@@ -42,19 +90,20 @@ export default function Catalogo() {
           page,
           limit: pageSize,
           search: debouncedQ || undefined,
+          familiaId: familiaFilter || undefined,
         },
       });
       const responseData = response.data?.data ?? response.data;
       setRows(responseData?.data || []);
       setTotal(responseData?.total ?? 0);
     } catch (err: any) {
-      alert(err.response?.data?.message || "Error al cargar productos");
+      toast.error(err?.message || "Error al cargar productos");
       setRows([]);
       setTotal(0);
     } finally {
       setLoading(false);
     }
-  }, [page, debouncedQ]);
+  }, [page, debouncedQ, familiaFilter]);
 
   useEffect(() => {
     load();
@@ -66,11 +115,12 @@ export default function Catalogo() {
     codigo: "",
     nombre: "",
     descripcion: "",
+    familiaId: "",
   });
 
   const openNew = () => {
     setEditing({} as Producto);
-    setForm({ codigo: "", nombre: "", descripcion: "" });
+    setForm({ codigo: "", nombre: "", descripcion: "", familiaId: "" });
   };
 
   const openEdit = (p: Producto) => {
@@ -79,6 +129,7 @@ export default function Catalogo() {
       codigo: p.codigo,
       nombre: p.nombre,
       descripcion: p.descripcion || "",
+      familiaId: p.familiaId || p.familia?.id || "",
     });
   };
 
@@ -88,15 +139,23 @@ export default function Catalogo() {
       if (editing?.id) {
         await api.patch(`/products/${editing.id}`, {
           descripcion: form.descripcion,
+          familiaId: form.familiaId || null,
         });
+        toast.success("Producto actualizado correctamente.");
       } else {
-        await api.post("/products", form);
+        await api.post("/products", {
+          codigo: form.codigo,
+          nombre: form.nombre,
+          descripcion: form.descripcion,
+          ...(form.familiaId ? { familiaId: form.familiaId } : {}),
+        });
+        toast.success("Producto creado correctamente.");
       }
 
       await load();
       setEditing(null);
     } catch (err: any) {
-      alert(err.response?.data?.message || "Error al guardar");
+      toast.error(err?.message || "Error al guardar el producto.");
     }
   };
 
@@ -105,31 +164,92 @@ export default function Catalogo() {
 
   const confirmDelete = async () => {
     if (!deleteProduct) return;
-
-    await api.delete(`/products/${deleteProduct.id}`);
-    await load();
-    setDeleteProduct(null);
+    try {
+      await api.delete(`/products/${deleteProduct.id}`);
+      toast.success("Producto eliminado.");
+      await load();
+      setDeleteProduct(null);
+    } catch (err: any) {
+      toast.error(err?.message || "No se pudo eliminar el producto.");
+    }
   };
 
   // ================== UI ==================
   return (
     <div className="space-y-6 w-full">
-      <h1 className="text-2xl font-bold">CATÁLOGO DE PRODUCTOS</h1>
+      <div className="flex flex-wrap items-center justify-between gap-4 border-b border-white/10 pb-4">
+        <div>
+          <h1 className="text-2xl font-bold">CATÁLOGO</h1>
+          <p className="text-sm text-gray-400">
+            Administra los productos y sus familias para clasificación y reportes.
+          </p>
+        </div>
+
+        <div className="inline-flex rounded-xl border border-white/10 bg-neutral-900/80 p-1">
+          <button
+            type="button"
+            onClick={() => switchTab("productos")}
+            className={`rounded-lg px-4 py-2 text-sm font-semibold transition ${
+              activeTab === "productos"
+                ? "bg-brand-orange text-white shadow"
+                : "text-gray-300 hover:text-white"
+            }`}
+          >
+            Productos
+          </button>
+          <button
+            type="button"
+            onClick={() => switchTab("familias")}
+            className={`rounded-lg px-4 py-2 text-sm font-semibold transition ${
+              activeTab === "familias"
+                ? "bg-brand-orange text-white shadow"
+                : "text-gray-300 hover:text-white"
+            }`}
+          >
+            Familias
+          </button>
+        </div>
+      </div>
+
+      {activeTab === "familias" ? (
+        <FamiliasProductoPanel onChanged={() => void loadFamilias()} />
+      ) : (
+        <>
 
       {/* ================== FILTROS ================== */}
-      <div className="grid sm:grid-cols-3 gap-3">
-        <input
-          className="input"
-          placeholder="Buscar por código (BAT-001) o nombre (Batería)"
-          value={q}
-          onChange={(e) => setQ(e.target.value)}
-        />
+      <div className="grid grid-cols-1 sm:grid-cols-12 gap-3 items-end">
+        <div className="sm:col-span-5">
+          <TextField
+            label="Buscar"
+            placeholder="Código (BAT-001) o nombre (Batería)"
+            value={q}
+            onChange={(e) => setQ(e.target.value)}
+          />
+        </div>
 
-        <div />
+        <div className="sm:col-span-4">
+          <CustomSelect
+            label="Familia"
+            value={familiaFilter}
+            onChange={setFamiliaFilter}
+            clearable
+            placeholder="Todas las familias"
+            options={[
+              { value: "", label: "Todas las familias" },
+              ...familias.map((f) => ({
+                value: f.id,
+                label: f.nombre,
+                sublabel: f.codigo,
+              })),
+            ]}
+          />
+        </div>
 
-        <button onClick={openNew} className="btn btn-primary">
-          NUEVO PRODUCTO
-        </button>
+        <div className="sm:col-span-3 flex justify-end">
+          <button onClick={openNew} className="btn btn-primary w-full sm:w-auto">
+            NUEVO PRODUCTO
+          </button>
+        </div>
       </div>
 
       {/* ================== TABLA ================== */}
@@ -143,6 +263,7 @@ export default function Catalogo() {
             <tr>
               <th className="uppercase font-bold">Código</th>
               <th className="uppercase font-bold">Nombre</th>
+              <th className="uppercase font-bold">Familia</th>
               <th className="uppercase font-bold">Descripción</th>
               <th className="uppercase font-bold text-center">Acciones</th>
             </tr>
@@ -151,7 +272,7 @@ export default function Catalogo() {
           <tbody>
             {rows.length === 0 ? (
               <tr>
-                <td colSpan={4} className="text-center py-10 text-gray-400">
+                <td colSpan={5} className="text-center py-10 text-gray-400">
                   No existen registros de productos
                 </td>
               </tr>
@@ -160,6 +281,15 @@ export default function Catalogo() {
                 <tr key={p.id}>
                   <td>{p.codigo}</td>
                   <td>{p.nombre}</td>
+                  <td>
+                    {p.familia ? (
+                      <span className="inline-flex rounded-full bg-sky-500/20 px-2.5 py-0.5 text-xs font-medium text-sky-300">
+                        {p.familia.nombre}
+                      </span>
+                    ) : (
+                      <span className="text-xs text-gray-500">Sin familia</span>
+                    )}
+                  </td>
                   <td>{p.descripcion}</td>
 
                   <td className="text-center space-x-2">
@@ -202,10 +332,10 @@ export default function Catalogo() {
         title={editing?.id ? "Editar producto" : "Crear producto"}
         onClose={() => setEditing(null)}
       >
-        <div className="space-y-3">
-          <input
-            className="input"
-            placeholder="Código del producto (Ej: BAT-001, AZU-500)"
+        <div className="space-y-4">
+          <TextField
+            label="Código *"
+            placeholder="Ej: BAT-001, AZU-500"
             value={form.codigo}
             disabled={!!editing?.id}
             onChange={(e) =>
@@ -213,9 +343,9 @@ export default function Catalogo() {
             }
           />
 
-          <input
-            className="input"
-            placeholder="Nombre del producto (Ej: Batería 12V)"
+          <TextField
+            label="Nombre *"
+            placeholder="Ej: Batería 12V"
             value={form.nombre}
             disabled={!!editing?.id}
             onChange={(e) =>
@@ -223,8 +353,24 @@ export default function Catalogo() {
             }
           />
 
-          <input
-            className="input"
+          <CustomSelect
+            label="Familia de producto"
+            value={form.familiaId}
+            onChange={(val) => setForm({ ...form, familiaId: val })}
+            clearable
+            placeholder="Sin familia asignada"
+            options={[
+              { value: "", label: "Sin familia asignada" },
+              ...familias.map((f) => ({
+                value: f.id,
+                label: f.nombre,
+                sublabel: f.codigo,
+              })),
+            ]}
+          />
+
+          <TextField
+            label="Descripción *"
             placeholder="Descripción breve (Ej: Batería sellada de larga duración)"
             value={form.descripcion}
             onChange={(e) =>
@@ -232,7 +378,7 @@ export default function Catalogo() {
             }
           />
 
-          <div className="flex justify-end gap-2">
+          <div className="flex justify-end gap-2 pt-2">
             <button
               className="btn btn-ghost"
               onClick={() => setEditing(null)}
@@ -247,28 +393,17 @@ export default function Catalogo() {
       </Modal>
 
       {/* ================== MODAL ELIMINAR ================== */}
-      <Modal
+      <ConfirmModal
         open={deleteProduct !== null}
         title="Confirmar eliminación"
-        onClose={() => setDeleteProduct(null)}
-      >
-        <p>
-          ¿Eliminar el producto{" "}
-          <strong>{deleteProduct?.nombre}</strong>?
-        </p>
-
-        <div className="mt-4 flex justify-end gap-2">
-          <button
-            className="btn btn-ghost"
-            onClick={() => setDeleteProduct(null)}
-          >
-            Cancelar
-          </button>
-          <button className="btn btn-error" onClick={confirmDelete}>
-            Eliminar
-          </button>
-        </div>
-      </Modal>
+        message={`¿Eliminar el producto "${deleteProduct?.nombre ?? ""}"?`}
+        confirmLabel="Eliminar"
+        danger
+        onConfirm={() => void confirmDelete()}
+        onCancel={() => setDeleteProduct(null)}
+      />
+        </>
+      )}
     </div>
   );
 }

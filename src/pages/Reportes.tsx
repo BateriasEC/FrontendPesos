@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { Pagination } from '../components/Pagination'
 import { ReportCharts } from '../components/ReportCharts'
+import { ProductReportView } from '../components/reports/ProductReportView'
 import { api } from '../services/api'
 import { PlacaSearchInput } from '../components/PlacaSearchInput'
 import {
@@ -46,6 +47,7 @@ function downloadBlob(blob: Blob, fileName: string) {
 }
 
 export default function Reportes() {
+  const [activeTab, setActiveTab] = useState<'productos' | 'vehiculos'>('productos')
   const initial = defaultReportFilters()
   const { filters, setFilters, data, loading, error, reload } = useVehicleReports(initial)
   const [draft, setDraft] = useState(filters)
@@ -99,10 +101,47 @@ export default function Reportes() {
 
   return (
     <div className="report-sabanas space-y-6">
-      <header className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
+      <div className="flex flex-wrap items-center justify-between gap-4 border-b border-white/10 pb-4">
         <div>
           <h1 className="text-2xl font-bold text-gray-100">Reportes</h1>
           <p className="text-sm text-gray-400">
+            Análisis consolidado por producto y seguimiento detallado por vehículo.
+          </p>
+        </div>
+        <div className="inline-flex rounded-xl border border-white/10 bg-neutral-900/80 p-1">
+          <button
+            type="button"
+            onClick={() => setActiveTab('productos')}
+            className={`rounded-lg px-4 py-2 text-sm font-semibold transition ${
+              activeTab === 'productos'
+                ? 'bg-brand-orange text-white shadow'
+                : 'text-gray-300 hover:text-white'
+            }`}
+          >
+            Por Producto
+          </button>
+          <button
+            type="button"
+            onClick={() => setActiveTab('vehiculos')}
+            className={`rounded-lg px-4 py-2 text-sm font-semibold transition ${
+              activeTab === 'vehiculos'
+                ? 'bg-brand-orange text-white shadow'
+                : 'text-gray-300 hover:text-white'
+            }`}
+          >
+            Por Vehículo
+          </button>
+        </div>
+      </div>
+
+      {activeTab === 'productos' ? (
+        <ProductReportView />
+      ) : (
+      <>
+      <header className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
+        <div>
+          <h2 className="text-lg font-semibold text-gray-100">Reporte por Vehículo</h2>
+          <p className="text-xs text-gray-400">
             Consulta consolidada de vehículos, pallets y despachos con datos actualizados desde la base.
           </p>
         </div>
@@ -260,6 +299,8 @@ export default function Reportes() {
           </div>
         )}
       </section>
+      </>
+      )}
     </div>
   )
 }
